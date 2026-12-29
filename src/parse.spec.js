@@ -1,5 +1,5 @@
 import test from 'tape'
-import { parse } from '@vanillaes/frontmeta'
+import { parse, stringify } from '@vanillaes/frontmeta'
 import { createRequire } from 'module'
 const require = createRequire(import.meta.url)
 const basic = require('./__tests__/basic.json')
@@ -23,6 +23,30 @@ test('BasicUsage', (t) => {
   const actual = parse(input)
 
   t.deepEqual(actual, expect)
+
+  t.end()
+})
+
+test('Multiple metadata lines are parsed before the closing boundary', (t) => {
+  const body = 'This is the document body.'
+  const meta = { key1: 'value1', key2: 'value2' }
+  const input = ['---', 'key1:value1', 'key2:value2', '---', body]
+
+  for (const newline of ['\n', '\r\n', '\r']) {
+    t.deepEqual(parse(input.join(newline)), { meta, body })
+  }
+  t.throws(() => parse('---\na:1\nb:2\n--\nbody'), /at least 3 dashes/)
+
+  t.end()
+})
+
+test('Multiple entries round-trip through stringify', (t) => {
+  const doc = {
+    meta: { title: 'Title', empty: '', 'post-date': '12:30', '-tag': 'test' },
+    body: 'first\n---\nlast'
+  }
+
+  t.deepEqual(parse(stringify(doc)), doc)
 
   t.end()
 })
